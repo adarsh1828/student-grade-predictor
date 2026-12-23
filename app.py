@@ -4,6 +4,8 @@ import joblib
 import pandas as pd
 import streamlit as st
 
+from calculators import render_marks_and_gpa, render_cgpa
+
 st.set_page_config(
     page_title="Student Grade Predictor",
     page_icon="🎓",
@@ -116,7 +118,7 @@ st.markdown(
       <div class="hero-copy">
         <div class="eyebrow">Machine learning project</div>
         <h1>Student Grade Predictor</h1>
-        <p>Enter weekly study time and earlier grades to estimate the final mathematics grade.</p>
+        <p>Predict a final grade, tally marks, and calculate semester or cumulative GPA.</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <i style="height:28%"></i><i style="height:42%"></i>
@@ -132,82 +134,91 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-categories = {
-    1: "Less than 2 hours per week",
-    2: "2–5 hours per week",
-    3: "5–10 hours per week",
-    4: "More than 10 hours per week",
-}
+prediction_tab, marks_tab, cgpa_tab = st.tabs(["Predict grade", "Marks & GPA", "CGPA"])
 
-left, right = st.columns([1.15, 1], gap="large")
+with prediction_tab:
+    categories = {
+        1: "Less than 2 hours per week",
+        2: "2–5 hours per week",
+        3: "5–10 hours per week",
+        4: "More than 10 hours per week",
+    }
 
-with left:
-    st.markdown('<div class="section-label">Student information</div>', unsafe_allow_html=True)
-    with st.form("prediction"):
-        st.subheader("Enter your details")
-        studytime = st.selectbox(
-            "Weekly study time",
-            list(categories),
-            index=3,
-            format_func=categories.get,
-        )
-        grade_col1, grade_col2 = st.columns(2)
-        with grade_col1:
-            g1 = st.number_input("Winter Semester grade", min_value=0, max_value=20, value=12)
-        with grade_col2:
-            g2 = st.number_input("Summer Semester grade", min_value=0, max_value=20, value=13)
-        st.caption("Enter grades on a 0–20 scale.")
-        submitted = st.form_submit_button("Predict grade", use_container_width=True)
+    left, right = st.columns([1.15, 1], gap="large")
 
-    if submitted:
-        student = pd.DataFrame({"studytime": [studytime], "G1": [g1], "G2": [g2]})
-        raw_grade = float(model.predict(student)[0])
-        st.session_state["predicted_grade"] = max(0.0, min(20.0, raw_grade))
-        st.session_state["grade_capped"] = not 0 <= raw_grade <= 20
+    with left:
+        st.markdown('<div class="section-label">Student information</div>', unsafe_allow_html=True)
+        with st.form("prediction"):
+            st.subheader("Enter your details")
+            studytime = st.selectbox(
+                "Weekly study time",
+                list(categories),
+                index=3,
+                format_func=categories.get,
+            )
+            grade_col1, grade_col2 = st.columns(2)
+            with grade_col1:
+                g1 = st.number_input("Winter Semester grade", min_value=0, max_value=20, value=12)
+            with grade_col2:
+                g2 = st.number_input("Summer Semester grade", min_value=0, max_value=20, value=13)
+            st.caption("Enter grades on a 0–20 scale.")
+            submitted = st.form_submit_button("Predict grade", use_container_width=True)
 
-with right:
-    st.markdown('<div class="section-label">Prediction result</div>', unsafe_allow_html=True)
-    if "predicted_grade" in st.session_state:
-        grade = st.session_state["predicted_grade"]
+        if submitted:
+            student = pd.DataFrame({"studytime": [studytime], "G1": [g1], "G2": [g2]})
+            raw_grade = float(model.predict(student)[0])
+            st.session_state["predicted_grade"] = max(0.0, min(20.0, raw_grade))
+            st.session_state["grade_capped"] = not 0 <= raw_grade <= 20
+
+    with right:
+        st.markdown('<div class="section-label">Prediction result</div>', unsafe_allow_html=True)
+        if "predicted_grade" in st.session_state:
+            grade = st.session_state["predicted_grade"]
+            st.markdown(
+                f"""
+                <div class="result">
+                  <div class="section-label">Estimated final grade</div>
+                  <div class="score">{grade:.2f} <small>/ 20</small></div>
+                  <div class="track"><div class="fill" style="width:{grade * 5:.2f}%"></div></div>
+                  <div class="ticks"><span>0</span><span>10</span><span>20</span></div>
+                  <p>Update the details and select Predict grade to calculate another estimate.</p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            if st.session_state.get("grade_capped"):
+                st.caption("The model estimate was outside the grade scale and was limited to 0–20.")
+        else:
+            st.markdown(
+                """
+                <div class="result">
+                  <div class="section-label">Ready when you are</div>
+                  <h2>Your estimated grade</h2>
+                  <p>Enter the student information and select <b>Predict grade</b> to see the result here.</p>
+                  <div class="track"></div>
+                  <div class="ticks"><span>0</span><span>10</span><span>20</span></div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         st.markdown(
-            f"""
-            <div class="result">
-              <div class="section-label">Estimated final grade</div>
-              <div class="score">{grade:.2f} <small>/ 20</small></div>
-              <div class="track"><div class="fill" style="width:{grade * 5:.2f}%"></div></div>
-              <div class="ticks"><span>0</span><span>10</span><span>20</span></div>
-              <p>Update the details and select Predict grade to calculate another estimate.</p>
-            </div>
-            """,
+            '<div class="note">This estimate uses a trained model. Actual grades can differ.</div>',
             unsafe_allow_html=True,
         )
-        if st.session_state.get("grade_capped"):
-            st.caption("The model estimate was outside the grade scale and was limited to 0–20.")
-    else:
-        st.markdown(
-            """
-            <div class="result">
-              <div class="section-label">Ready when you are</div>
-              <h2>Your estimated grade</h2>
-              <p>Enter the student information and select <b>Predict grade</b> to see the result here.</p>
-              <div class="track"></div>
-              <div class="ticks"><span>0</span><span>10</span><span>20</span></div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    st.markdown(
-        '<div class="note">This estimate uses a trained model. Actual grades can differ.</div>',
-        unsafe_allow_html=True,
-    )
 
-with st.expander("About the model and dataset"):
-    st.write(
-        "Linear regression uses study-time category and the first two period grades "
-        "to estimate the final grade. On the held-out test split, the average absolute "
-        "error was 1.27 grade points."
-    )
-    st.markdown(
-        "Dataset: [UCI Student Performance](https://doi.org/10.24432/C5TG7T), "
-        "Paulo Cortez, CC BY 4.0."
-    )
+    with st.expander("About the model and dataset"):
+        st.write(
+            "Linear regression uses study-time category and the first two period grades "
+            "to estimate the final grade. On the held-out test split, the average absolute "
+            "error was 1.27 grade points."
+        )
+        st.markdown(
+            "Dataset: [UCI Student Performance](https://doi.org/10.24432/C5TG7T), "
+            "Paulo Cortez, CC BY 4.0."
+        )
+
+with marks_tab:
+    render_marks_and_gpa()
+
+with cgpa_tab:
+    render_cgpa()
