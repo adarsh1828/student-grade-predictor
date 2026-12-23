@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from calculators import render_marks_and_gpa, render_cgpa
+from marksheet import render_marksheet
 
 st.set_page_config(
     page_title="Student Grade Predictor",
@@ -134,7 +135,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-prediction_tab, marks_tab, cgpa_tab = st.tabs(["Predict grade", "Marks & GPA", "CGPA"])
+prediction_tab, marks_tab, cgpa_tab, marksheet_tab = st.tabs(
+    ["Predict grade", "Marks & GPA", "CGPA", "Marksheet PDF"]
+)
 
 with prediction_tab:
     categories = {
@@ -222,3 +225,6 @@ with marks_tab:
 
 with cgpa_tab:
     render_cgpa()
+
+with marksheet_tab:
+    render_marksheet()
