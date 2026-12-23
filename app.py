@@ -153,9 +153,9 @@ with left:
         )
         grade_col1, grade_col2 = st.columns(2)
         with grade_col1:
-            g1 = st.number_input("First-period grade", min_value=0, max_value=20, value=12)
+            g1 = st.number_input("Winter Semester grade", min_value=0, max_value=20, value=12)
         with grade_col2:
-            g2 = st.number_input("Second-period grade", min_value=0, max_value=20, value=13)
+            g2 = st.number_input("Summer Semester grade", min_value=0, max_value=20, value=13)
         st.caption("Enter grades on a 0–20 scale.")
         submitted = st.form_submit_button("Predict grade", use_container_width=True)
 
