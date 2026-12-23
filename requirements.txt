@@ -1,7 +1,7 @@
-streamlit==1.51.0
+streamlit>=1.52
 pandas==2.3.3
 scikit-learn==1.7.2
 joblib==1.5.2
 numpy==2.3.5
 scipy==1.16.3
-pyarrow==22.0.0
+pyarrow>=22
